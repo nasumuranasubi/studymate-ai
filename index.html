@@ -19,11 +19,12 @@
         <button class="nav-item" data-page="cards"><span>▤</span>暗記カード</button>
         <button class="nav-item" data-page="quiz"><span>✓</span>小テスト</button>
         <button class="nav-item" data-page="writing"><span>✎</span>文章チェック</button>
+        <button class="nav-item" data-page="records"><span>◷</span>学習記録</button>
         <button class="nav-item" data-page="backup"><span>⇧</span>データ管理</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="local-note"><span class="status-dot"></span><span>データはこの端末に保存</span></div>
-        <p>StudyMate AI <span id="versionLabel">v0.1.0</span></p>
+        <p>StudyMate AI <span id="versionLabel">v0.3.0</span></p>
       </div>
     </aside>
 
@@ -51,6 +52,7 @@
           <button class="tool-card" data-page="cards"><span class="tool-icon green">▤</span><span><b>暗記カード</b><small>重要な知識を繰り返し復習</small></span><span class="tool-arrow">→</span></button>
           <button class="tool-card" data-page="quiz"><span class="tool-icon amber">✓</span><span><b>小テスト</b><small>自分で問題を作って確認する</small></span><span class="tool-arrow">→</span></button>
           <button class="tool-card" data-page="writing"><span class="tool-icon purple">✎</span><span><b>文章チェック</b><small>文字数や表現を確認する</small></span><span class="tool-arrow">→</span></button>
+          <button class="tool-card" data-page="records"><span class="tool-icon blue">◷</span><span><b>学習記録</b><small>学習時間と継続状況を確認</small></span><span class="tool-arrow">→</span></button>
         </div>
         <div class="section-heading"><div><p class="eyebrow">TODAY</p><h2>今日の学習予定</h2></div><button class="text-button" data-page="planner">計画を管理 →</button></div>
         <div class="panel" id="todayTasks"><div class="empty-state">学習計画を追加すると、ここに表示されます。</div></div>
@@ -124,6 +126,29 @@
         </div>
         <div class="panel result-panel" id="writingResult"><div class="empty-state">文章を入力して「文章をチェック」を押してください。</div></div>
         <p class="notice">※現在は文字数・空白・一部の表記を確認する簡易チェックです。内容の正確性や文章の良し悪しをAIが判定する機能ではありません。</p>
+      </section>
+
+      <section class="page" id="page-records">
+        <div class="page-intro"><p class="eyebrow">TRACK YOUR PROGRESS</p><h1>学習記録</h1><p class="muted">勉強した時間を記録して、日々の積み重ねを確認しましょう。</p></div>
+        <div class="stats-grid records-stats">
+          <article class="stat-card"><span class="stat-icon blue">◷</span><p>今週の学習時間</p><strong id="weekMinutes">0</strong><small>分</small></article>
+          <article class="stat-card"><span class="stat-icon green">▥</span><p>今月の学習時間</p><strong id="monthMinutes">0</strong><small>分</small></article>
+          <article class="stat-card"><span class="stat-icon amber">✦</span><p>連続学習日数</p><strong id="studyStreak">0</strong><small>日</small></article>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">学習時間を記録</h2>
+          <form id="studyForm" class="form-grid">
+            <label class="field">科目<input id="studySubject" maxlength="40" placeholder="例：数学" required></label>
+            <label class="field">学習日<input id="studyDate" type="date" required></label>
+            <label class="field">学習時間（分）<input id="studyDuration" type="number" min="1" max="1440" placeholder="例：45" required></label>
+            <label class="field">学習内容（任意）<input id="studyNote" maxlength="120" placeholder="例：二次関数の問題演習"></label>
+            <button class="primary-btn full" type="submit">＋ 学習記録を保存</button>
+          </form>
+        </div>
+        <div class="panel"><div class="section-heading compact"><div><p class="eyebrow">LAST 7 DAYS</p><h2>直近7日間の学習時間</h2></div></div><div id="studyChart" class="study-chart"><div class="empty-state">学習記録を追加するとグラフが表示されます。</div></div></div>
+        <div class="panel"><div class="section-heading compact"><div><p class="eyebrow">SUBJECTS</p><h2>科目別の学習時間</h2></div></div><div id="subjectSummary" class="subject-summary"><div class="empty-state">学習記録がありません。</div></div></div>
+        <div class="section-heading"><div><p class="eyebrow">HISTORY</p><h2>学習履歴</h2></div><span class="count-label" id="studyTotal">0件</span></div>
+        <div class="panel" id="studyHistory"><div class="empty-state">まだ学習記録がありません。</div></div>
       </section>
 
       <section class="page" id="page-backup">

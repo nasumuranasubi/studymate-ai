@@ -7,8 +7,8 @@ let quizAnswered = false;
 let toastTimer;
 
 function loadState() {
-  try { return {...{tasks:[],cards:[],quizzes:[],quizRuns:0}, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")}; }
-  catch { return {tasks:[],cards:[],quizzes:[],quizRuns:0}; }
+  try { return {...{tasks:[],cards:[],quizzes:[],quizRuns:0,studySessions:[]}, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")}; }
+  catch { return {tasks:[],cards:[],quizzes:[],quizRuns:0,studySessions:[]}; }
 }
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -22,7 +22,7 @@ function notify(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
-const pageNames = {dashboard:"ホーム",planner:"学習計画",cards:"暗記カード",quiz:"小テスト",writing:"文章チェック",backup:"データ管理"};
+const pageNames = {dashboard:"ホーム",planner:"学習計画",cards:"暗記カード",quiz:"小テスト",writing:"文章チェック",records:"学習記録",backup:"データ管理"};
 function showPage(name) {
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${name}`));
   document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.page === name));
@@ -164,7 +164,11 @@ function normalizeBackup(data) {
     return { id: textField(q.id, 100) ? q.id : createId(), question: q.question, options: q.options, answer: q.answer, explanation: q.explanation || "" };
   });
   const quizRuns = Number.isInteger(source.quizRuns) && source.quizRuns >= 0 ? source.quizRuns : 0;
-  return { tasks, cards, quizzes, quizRuns };
+  const studySessions = Array.isArray(source.studySessions) ? source.studySessions.map(s => {
+    if (!s || !textField(s.subject,40) || !/^\d{4}-\d{2}-\d{2}$/.test(s.date) || !Number.isInteger(s.minutes) || s.minutes<1 || s.minutes>1440 || !textField(s.note ?? "",120)) throw new Error("学習記録のデータに問題があります。");
+    return {id:textField(s.id,100)?s.id:createId(),subject:s.subject,date:s.date,minutes:s.minutes,note:s.note||""};
+  }) : [];
+  return { tasks, cards, quizzes, quizRuns, studySessions };
 }
 
 function exportBackup() {
@@ -225,12 +229,55 @@ $("importBackup").addEventListener("click", () => {
   notify("バックアップから復元しました。");
 });
 
+
+// 学習記録
+function localDateString(date) {
+  const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,"0"), d=String(date.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+$("studyDate").value = localDateString(new Date());
+$("studyForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const minutes=Number($("studyDuration").value);
+  if (!Number.isInteger(minutes) || minutes<1 || minutes>1440) { notify("学習時間は1〜1440分で入力してください。"); return; }
+  state.studySessions = state.studySessions || [];
+  state.studySessions.push({id:createId(),subject:$("studySubject").value.trim(),date:$("studyDate").value,minutes,note:$("studyNote").value.trim()});
+  $("studyForm").reset(); $("studyDate").value=localDateString(new Date()); saveState(); notify("学習記録を保存しました。");
+});
+$("studyHistory").addEventListener("click", e => {
+  const id=e.target.dataset.studyDelete; if(!id) return;
+  state.studySessions=(state.studySessions||[]).filter(s=>s.id!==id); saveState(); notify("学習記録を削除しました。");
+});
+function renderStudyRecords() {
+  const sessions=state.studySessions||[], today=new Date();
+  const todayKey=localDateString(today), monthKey=todayKey.slice(0,7);
+  const monday=new Date(today); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+  const weekKey=localDateString(monday);
+  const sum=list=>list.reduce((n,s)=>n+s.minutes,0);
+  $("weekMinutes").textContent=sum(sessions.filter(s=>s.date>=weekKey && s.date<=todayKey)).toLocaleString("ja-JP");
+  $("monthMinutes").textContent=sum(sessions.filter(s=>s.date.startsWith(monthKey))).toLocaleString("ja-JP");
+  const days=new Set(sessions.map(s=>s.date)); let streak=0; const cursor=new Date(today);
+  if(!days.has(todayKey)) cursor.setDate(cursor.getDate()-1);
+  while(days.has(localDateString(cursor))){streak++;cursor.setDate(cursor.getDate()-1);}
+  $("studyStreak").textContent=streak;
+  const chartDays=[];
+  for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const key=localDateString(d);chartDays.push({key,label:`${d.getMonth()+1}/${d.getDate()}`,minutes:sum(sessions.filter(s=>s.date===key))});}
+  const max=Math.max(30,...chartDays.map(d=>d.minutes));
+  $("studyChart").innerHTML=chartDays.map(d=>`<div class="chart-column"><b>${d.minutes?d.minutes+"分":""}</b><div class="chart-track"><div class="chart-bar" style="height:${Math.max(d.minutes?4:0,d.minutes/max*100)}%"></div></div><small>${d.label}</small></div>`).join("");
+  const subjects={}; sessions.forEach(s=>{const name=s.subject||"未分類";subjects[name]=(subjects[name]||0)+s.minutes;});
+  const sortedSubjects=Object.entries(subjects).sort((a,b)=>b[1]-a[1]); const subjectMax=Math.max(1,...sortedSubjects.map(x=>x[1]));
+  $("subjectSummary").innerHTML=sortedSubjects.length?sortedSubjects.map(([name,minutes])=>`<div class="subject-row"><div><b>${escapeHTML(name)}</b><span>${minutes.toLocaleString("ja-JP")}分</span></div><div class="subject-track"><div class="subject-bar" style="width:${minutes/subjectMax*100}%"></div></div></div>`).join(""):'<div class="empty-state">学習記録がありません。</div>';
+  const ordered=[...sessions].sort((a,b)=>b.date.localeCompare(a.date));
+  $("studyTotal").textContent=`${sessions.length}件`;
+  $("studyHistory").innerHTML=ordered.length?ordered.map(s=>`<div class="study-history-row"><div class="task-info"><b>${escapeHTML(s.subject)} · ${s.minutes}分</b><small>${escapeHTML(s.date)}${s.note?" · "+escapeHTML(s.note):""}</small></div><button class="delete-btn" data-study-delete="${s.id}" aria-label="削除">×</button></div>`).join(""):'<div class="empty-state">まだ学習記録がありません。</div>';
+}
+
 function renderStats() {
   $("pendingCount").textContent = state.tasks.filter(t=>!t.done).length;
   $("cardCount").textContent = state.cards.length;
   $("quizCount").textContent = state.quizzes.length;
 }
-function renderAll() { renderTasks(); renderCards(); renderQuiz(); renderStats(); }
+function renderAll() { renderTasks(); renderCards(); renderQuiz(); renderStats(); renderStudyRecords(); }
 $("todayLabel").textContent = new Intl.DateTimeFormat("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"long"}).format(new Date());
 $("year").textContent = new Date().getFullYear();
 renderAll();
