@@ -19,6 +19,7 @@
         <button class="nav-item" data-page="cards"><span>▤</span>暗記カード</button>
         <button class="nav-item" data-page="quiz"><span>✓</span>小テスト</button>
         <button class="nav-item" data-page="writing"><span>✎</span>文章チェック</button>
+        <button class="nav-item" data-page="backup"><span>⇧</span>データ管理</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="local-note"><span class="status-dot"></span><span>データはこの端末に保存</span></div>
@@ -123,6 +124,29 @@
         </div>
         <div class="panel result-panel" id="writingResult"><div class="empty-state">文章を入力して「文章をチェック」を押してください。</div></div>
         <p class="notice">※現在は文字数・空白・一部の表記を確認する簡易チェックです。内容の正確性や文章の良し悪しをAIが判定する機能ではありません。</p>
+      </section>
+
+      <section class="page" id="page-backup">
+        <div class="page-intro"><p class="eyebrow">DATA &amp; PRIVACY</p><h1>データ管理</h1><p class="muted">学習データをファイルに保存したり、別の端末へ移したりできます。</p></div>
+        <div class="panel">
+          <div class="backup-heading"><span class="backup-icon">⇩</span><div><h2 class="panel-title">バックアップを作成</h2><p class="muted backup-description">学習計画・暗記カード・小テストをJSONファイルとして保存します。</p></div></div>
+          <button class="primary-btn" id="exportBackup" type="button">バックアップをダウンロード</button>
+        </div>
+        <div class="panel">
+          <div class="backup-heading"><span class="backup-icon restore">⇧</span><div><h2 class="panel-title">バックアップから復元</h2><p class="muted backup-description">以前に保存したStudyMate AIのJSONファイルを読み込みます。</p></div></div>
+          <label class="field">バックアップファイルを選択<input id="backupFile" type="file" accept=".json,application/json"></label>
+          <p class="notice">復元すると、現在このブラウザに保存されている学習データはバックアップの内容に置き換わります。必要なデータがある場合は、先にバックアップを作成してください。</p>
+          <button class="secondary-btn" id="importBackup" type="button" disabled>選択したファイルから復元</button>
+        </div>
+        <div class="panel backup-info">
+          <h2 class="panel-title">保存について</h2>
+          <ul>
+            <li>データは現在のブラウザ内に保存されています。</li>
+            <li>別の端末では、自動的に同期されません。バックアップファイルを使って移行してください。</li>
+            <li>バックアップファイルには学習内容が含まれます。共有する場合は内容に注意してください。</li>
+            <li>この機能は端末内で処理され、外部サーバーへ学習データを送信しません。</li>
+          </ul>
+        </div>
       </section>
 
       <footer class="footer">© <span id="year"></span> StudyMate AI <span>学習データは利用中のブラウザ内に保存されます。</span></footer>
